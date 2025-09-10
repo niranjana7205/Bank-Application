@@ -1,0 +1,186 @@
+import java.util.*;
+
+// ---------------- Abstract Class ----------------
+abstract class BankAccount {
+    private int accountNumber;
+    private String holderName;
+    protected double balance;  // protected so child classes can access
+
+    public BankAccount(int accountNumber, String holderName, double balance) {
+        this.accountNumber = accountNumber;
+        this.holderName = holderName;
+        this.balance = balance;
+    }
+
+    // Encapsulation: Getters
+    public int getAccountNumber() {
+        return accountNumber;
+    }
+
+    public String getHolderName() {
+        return holderName;
+    }
+
+    public double getBalance() {
+        return balance;
+    }
+
+    // Abstraction: Common operations but implementation may differ
+    public abstract void deposit(double amount);
+    public abstract void withdraw(double amount);
+
+    @Override
+    public String toString() {
+        return "Account No: " + accountNumber +
+               " | Holder: " + holderName +
+               " | Balance: " + balance;
+    }
+}
+
+// ---------------- Savings Account ----------------
+class SavingsAccount extends BankAccount {
+    private double interestRate = 0.03;  // 3% annual interest
+
+    public SavingsAccount(int accountNumber, String holderName, double balance) {
+        super(accountNumber, holderName, balance);
+    }
+
+    @Override
+    public void deposit(double amount) {
+        balance += amount + (amount * interestRate);
+        System.out.println("Deposited with interest. New Balance: " + balance);
+    }
+
+    @Override
+    public void withdraw(double amount) {
+        if (balance - amount >= 500) { // Minimum balance 500
+            balance -= amount;
+            System.out.println("Withdrawn: " + amount + " | New Balance: " + balance);
+        } else {
+            System.out.println("❌ Cannot withdraw! Minimum balance of 500 required.");
+        }
+    }
+
+    @Override
+    public String toString() {
+        return "[Savings] " + super.toString();
+    }
+}
+
+// ---------------- Current Account ----------------
+class CurrentAccount extends BankAccount {
+    private double overdraftLimit = 1000; // Allow negative balance up to -1000
+
+    public CurrentAccount(int accountNumber, String holderName, double balance) {
+        super(accountNumber, holderName, balance);
+    }
+
+    @Override
+    public void deposit(double amount) {
+        balance += amount;
+        System.out.println("Deposited: " + amount + " | New Balance: " + balance);
+    }
+
+    @Override
+    public void withdraw(double amount) {
+        if (balance - amount >= -overdraftLimit) {
+            balance -= amount;
+            System.out.println("Withdrawn: " + amount + " | New Balance: " + balance);
+        } else {
+            System.out.println("❌ Withdrawal denied! Overdraft limit exceeded.");
+        }
+    }
+
+    @Override
+    public String toString() {
+        return "[Current] " + super.toString();
+    }
+}
+
+// ---------------- Bank Class ----------------
+class Bank {
+    private Map<Integer, BankAccount> accounts = new HashMap<>();
+
+    // Create Account
+    public void createAccount(BankAccount account) {
+        accounts.put(account.getAccountNumber(), account);
+        System.out.println("✅ Account Created: " + account.getHolderName());
+    }
+
+    // Show all accounts
+    public void showAccounts() {
+        if (accounts.isEmpty()) {
+            System.out.println("No accounts in bank.");
+            return;
+        }
+        System.out.println("\n🏦 Bank Accounts:");
+        for (BankAccount acc : accounts.values()) {
+            System.out.println(acc);
+        }
+    }
+
+    // Deposit
+    public void deposit(int accountNumber, double amount) {
+        BankAccount acc = accounts.get(accountNumber);
+        if (acc != null) {
+            acc.deposit(amount);  // Polymorphism in action
+        } else {
+            System.out.println("❌ Account not found!");
+        }
+    }
+
+    // Withdraw
+    public void withdraw(int accountNumber, double amount) {
+        BankAccount acc = accounts.get(accountNumber);
+        if (acc != null) {
+            acc.withdraw(amount);
+        } else {
+            System.out.println("❌ Account not found!");
+        }
+    }
+}
+
+// ---------------- Main Application ----------------
+public class BankApplication {
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        Bank bank = new Bank();
+
+        // Create sample accounts
+        bank.createAccount(new SavingsAccount(101, "Rahul Sharma", 2000));
+        bank.createAccount(new CurrentAccount(102, "Anita Verma", 5000));
+
+        while (true) {
+            System.out.println("\n====== Bank Menu ======");
+            System.out.println("1. Show Accounts");
+            System.out.println("2. Deposit");
+            System.out.println("3. Withdraw");
+            System.out.println("4. Exit");
+            System.out.print("Enter choice: ");
+            int choice = sc.nextInt();
+
+            switch (choice) {
+                case 1 -> bank.showAccounts();
+                case 2 -> {
+                    System.out.print("Enter Account No: ");
+                    int accNo = sc.nextInt();
+                    System.out.print("Enter Amount to Deposit: ");
+                    double amount = sc.nextDouble();
+                    bank.deposit(accNo, amount);
+                }
+                case 3 -> {
+                    System.out.print("Enter Account No: ");
+                    int accNo = sc.nextInt();
+                    System.out.print("Enter Amount to Withdraw: ");
+                    double amount = sc.nextDouble();
+                    bank.withdraw(accNo, amount);
+                }
+                case 4 -> {
+                    System.out.println("Exiting... 👋");
+                    return;
+                }
+                default -> System.out.println("❌ Invalid choice!");
+            }
+        }
+    }
+}
